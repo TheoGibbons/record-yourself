@@ -1,0 +1,272 @@
+:root {
+  color-scheme: dark;
+  --bg: #111214;
+  --surface: #1b1c1f;
+  --surface-2: #2a2b30;
+  --surface-3: #36383e;
+  --border: rgb(255 255 255 / 0.08);
+  --text: #f4f4f5;
+  --muted: #a1a1aa;
+  --red: #ef4444;
+  --red-soft: rgb(239 68 68 / 0.16);
+  --green: rgb(34 197 94 / 0.6);
+  --focus: #60a5fa;
+  font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+}
+
+* { box-sizing: border-box; }
+[hidden] { display: none !important; }
+html, body { margin: 0; height: 100%; }
+body { background: var(--bg); color: var(--text); overflow: hidden; -webkit-font-smoothing: antialiased; }
+button, select { font: inherit; color: inherit; }
+:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }
+
+.i {
+  width: 20px; height: 20px; flex: none;
+  fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round;
+}
+
+/* ---------- Layout ---------- */
+
+.app {
+  height: 100dvh;
+  display: flex;
+  flex-direction: column;
+  padding: env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left);
+}
+
+.bar {
+  display: flex; align-items: center; justify-content: space-between; gap: 12px;
+  min-height: 60px; padding: 12px 20px;
+}
+.title { display: flex; align-items: center; gap: 10px; margin: 0; font-size: 15px; font-weight: 600; letter-spacing: -0.01em; }
+.logo { width: 24px; height: 24px; }
+
+.timer {
+  display: inline-flex; align-items: center; gap: 8px;
+  padding: 5px 12px 5px 10px; border-radius: 999px;
+  background: var(--red-soft); color: #fecaca;
+  font-size: 14px; font-weight: 600; font-variant-numeric: tabular-nums;
+}
+.timer::before {
+  content: ""; width: 8px; height: 8px; border-radius: 50%;
+  background: var(--red); animation: blink 1.2s ease-in-out infinite;
+}
+@keyframes blink { 50% { opacity: 0.3; } }
+
+.viewport {
+  flex: 1; min-height: 0;
+  container-type: size;
+  display: grid; place-items: center;
+  padding: 0 20px;
+}
+
+/* Sized to the video's aspect ratio (--ar, set from JS), as large as fits. */
+.stage {
+  --ar: 1.7778;
+  position: relative;
+  container-type: size;
+  width: min(100cqw, 100cqh * var(--ar));
+  height: min(100cqh, 100cqw / var(--ar));
+  border-radius: 18px;
+  overflow: hidden;
+  background: #000;
+  box-shadow: 0 0 0 1px var(--border), 0 24px 60px rgb(0 0 0 / 0.45);
+}
+.stage.idle { width: min(100cqw, 880px); height: min(100cqh, 560px); }
+
+.stage video { position: absolute; inset: 0; width: 100%; height: 100%; }
+.screen, .playback { object-fit: contain; }
+.camera { object-fit: cover; transform: scaleX(-1); }
+
+/* Camera bubble over a screen share. Mirrors drawBubble() in app.js so the preview matches the recording. */
+.stage.has-screen .camera {
+  --short: min(100cqw, 100cqh);
+  --d: calc(var(--short) * 0.28);
+  inset: auto;
+  left: calc(var(--short) * 0.035);
+  bottom: calc(var(--short) * 0.035);
+  width: var(--d);
+  height: var(--d);
+  border-radius: 50%;
+  box-shadow: 0 0 0 calc(var(--d) * 0.012) rgb(255 255 255 / 0.85);
+}
+
+.stage:not(.has-screen) .screen,
+.stage:not(.has-camera) .camera,
+.app[data-state="review"] .screen,
+.app[data-state="review"] .camera,
+.app:not([data-state="review"]) .playback,
+.app:not([data-state="countdown"]) .countdown,
+.app:not([data-state="recording"]) .timer,
+.app[data-state="review"] .toolbar,
+.app:not([data-state="review"]) .review-bar { display: none; }
+
+.app[data-state="recording"] .stage:not(.has-camera):not(.has-screen)::after {
+  content: "Camera off";
+  position: absolute; inset: 0;
+  display: grid; place-items: center;
+  color: var(--muted); font-size: 14px;
+}
+
+/* ---------- Empty state ---------- */
+
+.empty {
+  position: absolute; inset: 0;
+  display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 10px;
+  padding: 24px; text-align: center;
+  background: radial-gradient(120% 90% at 50% 0%, #23252b 0%, #0d0e10 70%);
+}
+.empty-icon {
+  display: grid; place-items: center;
+  width: 56px; height: 56px; margin-bottom: 6px;
+  border-radius: 50%; background: var(--surface-2);
+}
+.empty-icon .i { width: 26px; height: 26px; }
+.empty h2 { margin: 0; font-size: 22px; font-weight: 650; letter-spacing: -0.02em; }
+.lede { margin: 0; max-width: 38ch; color: var(--muted); font-size: 14px; line-height: 1.5; }
+.actions { display: flex; flex-wrap: wrap; justify-content: center; gap: 10px; margin-top: 12px; }
+
+.empty:not(.insecure) .insecure-note,
+.empty.insecure .lede:not(.insecure-note),
+.empty.insecure .actions { display: none; }
+
+@container (max-height: 320px) {
+  .empty-icon, .empty .lede:not(.insecure-note) { display: none; }
+}
+
+/* ---------- Countdown ---------- */
+
+.countdown {
+  position: absolute; inset: 0;
+  display: grid; place-items: center;
+  background: rgb(0 0 0 / 0.4);
+  font-size: clamp(56px, 30cqh, 180px); font-weight: 700; font-variant-numeric: tabular-nums;
+  text-shadow: 0 4px 30px rgb(0 0 0 / 0.5);
+}
+
+/* ---------- Controls ---------- */
+
+.controls { display: flex; justify-content: center; padding: 16px 16px 20px; }
+
+.toolbar, .review-bar {
+  display: flex; align-items: center; gap: 10px;
+  padding: 8px;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 999px;
+  box-shadow: 0 10px 30px rgb(0 0 0 / 0.35);
+}
+.review-bar { gap: 8px; padding-left: 20px; }
+.meta { margin-right: 8px; color: var(--muted); font-size: 14px; font-variant-numeric: tabular-nums; white-space: nowrap; }
+
+.tool {
+  position: relative;
+  display: grid; place-items: center;
+  width: 48px; height: 48px; padding: 0;
+  border: 0; border-radius: 50%;
+  background: var(--surface-2);
+  cursor: pointer;
+  transition: background-color 0.15s, color 0.15s, box-shadow 0.08s;
+}
+.tool:hover { background: var(--surface-3); }
+.tool:disabled { opacity: 0.4; cursor: not-allowed; }
+
+.tool .when-off,
+.tool[aria-pressed="false"] .when-on { display: none; }
+.tool[aria-pressed="false"] .when-off { display: block; }
+
+.tool.device[aria-pressed="false"] { background: var(--red-soft); color: #f87171; }
+.tool.device[aria-pressed="false"]:hover { background: rgb(239 68 68 / 0.26); }
+.tool.share[aria-pressed="true"] { background: var(--text); color: var(--bg); }
+
+/* --level (0–1) is the live mic volume. */
+#micBtn[aria-pressed="true"] { box-shadow: 0 0 0 calc(var(--level, 0) * 6px) var(--green); }
+
+.record {
+  position: relative;
+  display: grid; place-items: center;
+  width: 60px; height: 60px; margin: 0 6px; padding: 0;
+  border: 3px solid var(--text); border-radius: 50%;
+  background: none;
+  cursor: pointer;
+}
+.record span {
+  width: 44px; height: 44px; border-radius: 50%;
+  background: var(--red);
+  transition: width 0.2s, height 0.2s, border-radius 0.2s;
+}
+.app[data-state="countdown"] .record span,
+.app[data-state="recording"] .record span { width: 22px; height: 22px; border-radius: 6px; }
+.record:disabled { opacity: 0.35; cursor: not-allowed; }
+
+.btn {
+  display: inline-flex; align-items: center; gap: 8px;
+  height: 42px; padding: 0 18px;
+  border: 1px solid transparent; border-radius: 999px;
+  font-size: 14px; font-weight: 600; text-decoration: none; white-space: nowrap;
+  cursor: pointer;
+  transition: background-color 0.15s;
+}
+.btn .i { width: 18px; height: 18px; }
+.btn.primary { background: var(--text); color: #0b0b0c; }
+.btn.primary:hover { background: #fff; }
+.btn.ghost { background: transparent; border-color: rgb(255 255 255 / 0.16); color: var(--text); }
+.btn.ghost:hover { background: rgb(255 255 255 / 0.06); }
+.btn:active, .tool:not(:disabled):active, .record:not(:disabled):active { transform: scale(0.96); }
+
+@media (hover: hover) {
+  [data-tip]::after {
+    content: attr(data-tip);
+    position: absolute; bottom: calc(100% + 12px); left: 50%;
+    transform: translate(-50%, 4px);
+    padding: 5px 9px; border-radius: 7px;
+    background: #000; color: #fff;
+    font-size: 12px; font-weight: 500; white-space: nowrap;
+    opacity: 0; pointer-events: none;
+    transition: opacity 0.12s, transform 0.12s;
+  }
+  [data-tip]:hover::after { opacity: 1; transform: translate(-50%, 0); }
+}
+
+/* ---------- Settings & toast ---------- */
+
+dialog {
+  width: min(400px, calc(100% - 32px));
+  padding: 0;
+  border: 1px solid var(--border); border-radius: 16px;
+  background: var(--surface); color: var(--text);
+  box-shadow: 0 30px 80px rgb(0 0 0 / 0.6);
+}
+dialog::backdrop { background: rgb(0 0 0 / 0.55); }
+dialog form { display: grid; gap: 16px; padding: 20px; }
+dialog h2 { margin: 0; font-size: 16px; }
+dialog .btn { justify-self: end; }
+.field { display: grid; gap: 6px; color: var(--muted); font-size: 13px; }
+.field select {
+  height: 40px; padding: 0 10px;
+  border: 1px solid var(--border); border-radius: 10px;
+  background: var(--surface-2); color: var(--text); font-size: 14px;
+}
+
+.toast {
+  position: fixed; left: 50%; bottom: calc(104px + env(safe-area-inset-bottom)); z-index: 10;
+  transform: translateX(-50%);
+  max-width: calc(100% - 32px); padding: 10px 16px;
+  border: 1px solid var(--border); border-radius: 12px;
+  background: #2b2d33;
+  font-size: 14px; line-height: 1.4;
+  box-shadow: 0 10px 30px rgb(0 0 0 / 0.4);
+}
+
+@media (max-width: 520px) {
+  .bar { padding: 10px 16px; }
+  .viewport { padding: 0 16px; }
+  .controls { padding: 12px 16px 16px; }
+  .toolbar { gap: 6px; }
+  .tool { width: 44px; height: 44px; }
+  .record { width: 56px; height: 56px; margin: 0 2px; }
+  .record span { width: 40px; height: 40px; }
+  .review-bar { flex-wrap: wrap; justify-content: center; padding: 12px; border-radius: 22px; }
+  .meta { width: 100%; margin: 0 0 4px; text-align: center; }
+}

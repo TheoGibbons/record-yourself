@@ -1,0 +1,92 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>Record Yourself</title>
+  <meta name="description" content="Record your camera, screen and mic, then download the clip.">
+  <meta name="theme-color" content="#111214">
+  <link rel="manifest" href="manifest.json">
+  <link rel="icon" href="icons/icon.svg" type="image/svg+xml">
+  <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+  <link rel="stylesheet" href="styles.css">
+  <script type="module" src="app.js"></script>
+</head>
+<body>
+  <svg width="0" height="0" style="position:absolute" aria-hidden="true">
+    <symbol id="i-mic" viewBox="0 0 24 24"><path d="M12 2a3 3 0 0 0-3 3v7a3 3 0 0 0 6 0V5a3 3 0 0 0-3-3Z"/><path d="M19 10v2a7 7 0 0 1-14 0v-2"/><path d="M12 19v3"/></symbol>
+    <symbol id="i-mic-off" viewBox="0 0 24 24"><path d="m2 2 20 20"/><path d="M18.89 13.23A7.12 7.12 0 0 0 19 12v-2"/><path d="M5 10v2a7 7 0 0 0 12 5"/><path d="M15 9.34V5a3 3 0 0 0-5.68-1.33"/><path d="M9 9v3a3 3 0 0 0 5.12 2.12"/><path d="M12 19v3"/></symbol>
+    <symbol id="i-video" viewBox="0 0 24 24"><path d="m16 13 5.22 3.48a.5.5 0 0 0 .78-.42V7.87a.5.5 0 0 0-.75-.43L16 10.5"/><rect x="2" y="6" width="14" height="12" rx="2"/></symbol>
+    <symbol id="i-video-off" viewBox="0 0 24 24"><path d="M10.66 6H14a2 2 0 0 1 2 2v2.5l5.25-3.06a.5.5 0 0 1 .75.43v8.2"/><path d="M16 16a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h2"/><path d="m2 2 20 20"/></symbol>
+    <symbol id="i-screen" viewBox="0 0 24 24"><path d="m9 10 3-3 3 3"/><path d="M12 13V7"/><rect x="2" y="3" width="20" height="14" rx="2"/><path d="M12 17v4"/><path d="M8 21h8"/></symbol>
+    <symbol id="i-settings" viewBox="0 0 24 24"><path d="M21 4h-7M10 4H3M21 12h-9M8 12H3M21 20h-5M12 20H3M14 2v4M8 10v4M16 18v4"/></symbol>
+    <symbol id="i-download" viewBox="0 0 24 24"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><path d="m7 10 5 5 5-5"/><path d="M12 15V3"/></symbol>
+    <symbol id="i-retake" viewBox="0 0 24 24"><path d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"/><path d="M3 3v5h5"/></symbol>
+  </svg>
+
+  <main class="app" id="app" data-state="setup">
+    <header class="bar">
+      <h1 class="title"><img class="logo" src="icons/icon.svg" alt=""><span id="title">Record a clip</span></h1>
+      <div class="timer" id="timer">0:00</div>
+    </header>
+
+    <section class="viewport">
+      <div class="stage" id="stage">
+        <video class="screen" id="screenVideo" autoplay muted playsinline></video>
+        <video class="camera" id="cameraVideo" autoplay muted playsinline></video>
+        <video class="playback" id="playback" controls playsinline preload="metadata"></video>
+
+        <div class="empty" id="empty">
+          <div class="empty-icon"><svg class="i"><use href="#i-video"/></svg></div>
+          <h2>Record a video clip</h2>
+          <p class="lede">Show your face, your screen, or both. Download the clip when you’re done.</p>
+          <p class="lede insecure-note">Camera and screen access need a secure connection. Open this app over HTTPS or on localhost.</p>
+          <div class="actions">
+            <button class="btn primary" id="enableBtn" type="button"><svg class="i"><use href="#i-video"/></svg>Turn on camera &amp; mic</button>
+            <button class="btn ghost" id="shareBtn" type="button"><svg class="i"><use href="#i-screen"/></svg>Share screen</button>
+          </div>
+        </div>
+
+        <div class="countdown" id="countdown" aria-live="assertive"></div>
+      </div>
+    </section>
+
+    <footer class="controls">
+      <div class="toolbar" role="toolbar" aria-label="Recording controls">
+        <button class="tool toggle device" id="micBtn" type="button" aria-pressed="false">
+          <svg class="i when-on"><use href="#i-mic"/></svg>
+          <svg class="i when-off"><use href="#i-mic-off"/></svg>
+        </button>
+        <button class="tool toggle device" id="camBtn" type="button" aria-pressed="false">
+          <svg class="i when-on"><use href="#i-video"/></svg>
+          <svg class="i when-off"><use href="#i-video-off"/></svg>
+        </button>
+        <button class="record" id="recordBtn" type="button"><span></span></button>
+        <button class="tool toggle share" id="screenBtn" type="button" aria-pressed="false">
+          <svg class="i"><use href="#i-screen"/></svg>
+        </button>
+        <button class="tool" id="settingsBtn" type="button" aria-label="Settings" data-tip="Settings">
+          <svg class="i"><use href="#i-settings"/></svg>
+        </button>
+      </div>
+
+      <div class="review-bar">
+        <span class="meta" id="meta"></span>
+        <button class="btn ghost" id="retakeBtn" type="button"><svg class="i"><use href="#i-retake"/></svg>Re-record</button>
+        <a class="btn primary" id="downloadBtn" download><svg class="i"><use href="#i-download"/></svg>Download</a>
+      </div>
+    </footer>
+
+    <dialog id="settings">
+      <form method="dialog">
+        <h2>Settings</h2>
+        <label class="field">Camera<select id="cameraSelect"></select></label>
+        <label class="field">Microphone<select id="micSelect"></select></label>
+        <button class="btn primary" type="submit">Done</button>
+      </form>
+    </dialog>
+
+    <div class="toast" id="toast" role="status" hidden></div>
+  </main>
+</body>
+</html>
