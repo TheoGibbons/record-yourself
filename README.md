@@ -4,6 +4,10 @@ A tiny PWA that works like Slack's **Record video clip**: record your camera, yo
 
 No build step and no dependencies. It's plain HTML/CSS/JS.
 
+## Run it
+
+[Run it](https://theogibbons.github.io/record-yourself/)
+
 ## Run locally
 
 Camera and screen capture only work on `https://` or `localhost`.
