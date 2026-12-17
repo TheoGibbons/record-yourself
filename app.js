@@ -23,6 +23,7 @@ const recordBtn = $('recordBtn');
 const pauseBtn = $('pauseBtn');
 const pauseBtns = document.querySelectorAll('.pause-toggle'); // one in the toolbar, one by the timer
 const stopBtn = $('stopBtn');
+const restartBtn = $('restartBtn');
 const settingsBtn = $('settingsBtn');
 const retakeBtn = $('retakeBtn');
 const downloadBtn = $('downloadBtn');
@@ -374,15 +375,39 @@ function togglePause() {
 
 function stopRecording() {
   if (state !== 'recording') return;
-  clearInterval(timerId);
-  ticker.postMessage(0);
   duration = elapsed();
-  paused = false;
-  document.title = TITLE;
+  stopClock();
   if (recorder.state !== 'inactive') recorder.stop(); // → finishRecording once the last chunk is flushed
   restore = { camera: !!media.camera, mic: !!media.mic };
   ['camera', 'mic', 'screen'].forEach(stopSource);
   setState('saving');
+}
+
+// Throw the clip away and count down to a new one, keeping camera, mic and screen on.
+function restartRecording() {
+  if (state !== 'recording') return;
+  const wasPaused = paused;
+  if (!wasPaused) togglePause(); // don't record the time spent on the confirm
+  if (!confirm('Discard this clip?')) {
+    if (!wasPaused) togglePause();
+    return;
+  }
+  stopClock();
+  recorder.onstop = null;
+  recorder.ondataavailable = null;
+  recorder.stop();
+  recorder.stream.getVideoTracks().forEach((t) => t.stop()); // not the audio track: it's reused next time
+  recorder = null;
+  chunks = [];
+  setState('setup');
+  beginCountdown(); // stays in setup if the camera and screen are both off
+}
+
+function stopClock() {
+  clearInterval(timerId);
+  ticker.postMessage(0);
+  paused = false;
+  document.title = TITLE;
 }
 
 function finishRecording() {
@@ -584,6 +609,7 @@ recordBtn.addEventListener('click', () => {
 });
 pauseBtns.forEach((btn) => btn.addEventListener('click', togglePause));
 stopBtn.addEventListener('click', stopRecording);
+restartBtn.addEventListener('click', restartRecording);
 $('enableBtn').addEventListener('click', () => startDevices({ camera: true, mic: true }));
 $('shareBtn').addEventListener('click', startScreen);
 $('shareBtn').hidden = !canShareScreen;
