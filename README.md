@@ -34,4 +34,5 @@ Upload the folder to any static host (GitHub Pages, Netlify, Cloudflare Pages, S
 - **Audio:** mic and shared audio are mixed through Web Audio into one track, so you can mute, unmute or switch the mic mid-recording.
 - **Output:** `MediaRecorder` writes MP4 (H.264/AAC) where supported (Chrome, Edge, Safari), and WebM in Firefox.
 - **Preview vs. output:** your camera preview is mirrored like a mirror; the recording isn't.
+- **Pausing:** `MediaRecorder.pause()`/`resume()`, so the clip has no gap and the timer leaves out paused time. Pause and stop are in the toolbar and in the timer pill at the top, because Chrome's "sharing your screen" bar sits over the bottom of the screen.
 - **Stopping:** clicking the browser's "Stop sharing" button also ends the recording.

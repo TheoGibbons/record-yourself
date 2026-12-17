@@ -1,5 +1,5 @@
 // Bump on deploy so old caches get dropped.
-const CACHE = 'record-yourself-v1';
+const CACHE = 'record-yourself-v2';
 const SHELL = [
   './',
   'index.html',

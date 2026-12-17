@@ -36,16 +36,22 @@ button, select { font: inherit; color: inherit; }
 }
 
 .bar {
+  position: relative; z-index: 1; /* keeps the pill's tooltips above the stage */
   display: flex; align-items: center; justify-content: space-between; gap: 12px;
   min-height: 60px; padding: 12px 20px;
 }
 .title { display: flex; align-items: center; gap: 10px; margin: 0; font-size: 15px; font-weight: 600; letter-spacing: -0.01em; }
 .logo { width: 24px; height: 24px; }
 
+/* Recording pill: timer, pause, stop. */
+.rec {
+  display: flex; align-items: center; gap: 2px;
+  padding: 3px 3px 3px 10px; border-radius: 999px;
+  background: var(--red-soft); color: #fecaca;
+}
 .timer {
   display: inline-flex; align-items: center; gap: 8px;
-  padding: 5px 12px 5px 10px; border-radius: 999px;
-  background: var(--red-soft); color: #fecaca;
+  margin-right: 6px;
   font-size: 14px; font-weight: 600; font-variant-numeric: tabular-nums;
 }
 .timer::before {
@@ -53,6 +59,27 @@ button, select { font: inherit; color: inherit; }
   background: var(--red); animation: blink 1.2s ease-in-out infinite;
 }
 @keyframes blink { 50% { opacity: 0.3; } }
+
+.mini {
+  position: relative;
+  display: grid; place-items: center;
+  width: 30px; height: 30px; padding: 0;
+  border: 0; border-radius: 50%;
+  background: transparent;
+  cursor: pointer;
+  transition: background-color 0.15s;
+}
+.mini:hover { background: rgb(255 255 255 / 0.1); }
+.mini .i { width: 16px; height: 16px; }
+.stop-square { width: 12px; height: 12px; border-radius: 3px; background: var(--red); }
+
+.app.paused .rec { background: var(--surface-2); color: var(--text); }
+.app.paused .timer::before { animation: none; background: var(--muted); }
+
+.pause-toggle .when-paused,
+.app.paused .pause-toggle .when-running { display: none; }
+.app.paused .pause-toggle .when-paused { display: block; }
+.app.paused .tool.pause-toggle { background: var(--text); color: var(--bg); }
 
 .viewport {
   flex: 1; min-height: 0;
@@ -98,7 +125,8 @@ button, select { font: inherit; color: inherit; }
 .app[data-state="review"] .camera,
 .app:not([data-state="review"]) .playback,
 .app:not([data-state="countdown"]) .countdown,
-.app:not([data-state="recording"]) .timer,
+.app:not([data-state="recording"]) .rec,
+.app:not(.paused) .paused-note,
 .app[data-state="review"] .toolbar,
 .app:not([data-state="review"]) .review-bar { display: none; }
 
@@ -144,6 +172,14 @@ button, select { font: inherit; color: inherit; }
   font-size: clamp(56px, 30cqh, 180px); font-weight: 700; font-variant-numeric: tabular-nums;
   text-shadow: 0 4px 30px rgb(0 0 0 / 0.5);
 }
+
+.paused-note {
+  position: absolute; inset: 0;
+  display: flex; align-items: center; justify-content: center; gap: 10px;
+  background: rgb(0 0 0 / 0.5);
+  font-size: 20px; font-weight: 650;
+}
+.paused-note .i { width: 24px; height: 24px; }
 
 /* ---------- Controls ---------- */
 
@@ -213,7 +249,7 @@ button, select { font: inherit; color: inherit; }
 .btn.primary:hover { background: #fff; }
 .btn.ghost { background: transparent; border-color: rgb(255 255 255 / 0.16); color: var(--text); }
 .btn.ghost:hover { background: rgb(255 255 255 / 0.06); }
-.btn:active, .tool:not(:disabled):active, .record:not(:disabled):active { transform: scale(0.96); }
+.btn:active, .mini:active, .tool:not(:disabled):active, .record:not(:disabled):active { transform: scale(0.96); }
 
 @media (hover: hover) {
   [data-tip]::after {
@@ -227,6 +263,9 @@ button, select { font: inherit; color: inherit; }
     transition: opacity 0.12s, transform 0.12s;
   }
   [data-tip]:hover::after { opacity: 1; transform: translate(-50%, 0); }
+  /* The pill is top-right, so its tips open below and line up with the right edge. */
+  .rec [data-tip]::after { top: calc(100% + 10px); bottom: auto; left: auto; right: -3px; transform: translateY(-4px); }
+  .rec [data-tip]:hover::after { transform: none; }
 }
 
 /* ---------- Settings & toast ---------- */

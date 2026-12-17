@@ -19,6 +19,8 @@
     <symbol id="i-video" viewBox="0 0 24 24"><path d="m16 13 5.22 3.48a.5.5 0 0 0 .78-.42V7.87a.5.5 0 0 0-.75-.43L16 10.5"/><rect x="2" y="6" width="14" height="12" rx="2"/></symbol>
     <symbol id="i-video-off" viewBox="0 0 24 24"><path d="M10.66 6H14a2 2 0 0 1 2 2v2.5l5.25-3.06a.5.5 0 0 1 .75.43v8.2"/><path d="M16 16a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h2"/><path d="m2 2 20 20"/></symbol>
     <symbol id="i-screen" viewBox="0 0 24 24"><path d="m9 10 3-3 3 3"/><path d="M12 13V7"/><rect x="2" y="3" width="20" height="14" rx="2"/><path d="M12 17v4"/><path d="M8 21h8"/></symbol>
+    <symbol id="i-pause" viewBox="0 0 24 24"><rect x="6" y="4" width="4" height="16" rx="1"/><rect x="14" y="4" width="4" height="16" rx="1"/></symbol>
+    <symbol id="i-play" viewBox="0 0 24 24"><path d="M6 4.5a1.5 1.5 0 0 1 2.26-1.3l11.5 7.5a1.5 1.5 0 0 1 0 2.6l-11.5 7.5A1.5 1.5 0 0 1 6 19.5Z"/></symbol>
     <symbol id="i-settings" viewBox="0 0 24 24"><path d="M21 4h-7M10 4H3M21 12h-9M8 12H3M21 20h-5M12 20H3M14 2v4M8 10v4M16 18v4"/></symbol>
     <symbol id="i-download" viewBox="0 0 24 24"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><path d="m7 10 5 5 5-5"/><path d="M12 15V3"/></symbol>
     <symbol id="i-retake" viewBox="0 0 24 24"><path d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"/><path d="M3 3v5h5"/></symbol>
@@ -27,7 +29,15 @@
   <main class="app" id="app" data-state="setup">
     <header class="bar">
       <h1 class="title"><img class="logo" src="icons/icon.svg" alt=""><span id="title">Record a clip</span></h1>
-      <div class="timer" id="timer">0:00</div>
+      <!-- Pause and stop up here too: Chrome's "sharing your screen" bar sits over the bottom of the screen. -->
+      <div class="rec">
+        <span class="timer" id="timer">0:00</span>
+        <button class="mini pause-toggle" type="button">
+          <svg class="i when-running"><use href="#i-pause"/></svg>
+          <svg class="i when-paused"><use href="#i-play"/></svg>
+        </button>
+        <button class="mini" id="stopBtn" type="button" aria-label="Stop recording" data-tip="Stop recording"><span class="stop-square"></span></button>
+      </div>
     </header>
 
     <section class="viewport">
@@ -48,6 +58,7 @@
         </div>
 
         <div class="countdown" id="countdown" aria-live="assertive"></div>
+        <div class="paused-note" aria-hidden="true"><svg class="i"><use href="#i-pause"/></svg>Paused</div>
       </div>
     </section>
 
@@ -62,6 +73,10 @@
           <svg class="i when-off"><use href="#i-video-off"/></svg>
         </button>
         <button class="record" id="recordBtn" type="button"><span></span></button>
+        <button class="tool pause-toggle" id="pauseBtn" type="button" hidden>
+          <svg class="i when-running"><use href="#i-pause"/></svg>
+          <svg class="i when-paused"><use href="#i-play"/></svg>
+        </button>
         <button class="tool toggle share" id="screenBtn" type="button" aria-pressed="false">
           <svg class="i"><use href="#i-screen"/></svg>
         </button>

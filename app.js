@@ -20,6 +20,9 @@ const micBtn = $('micBtn');
 const camBtn = $('camBtn');
 const screenBtn = $('screenBtn');
 const recordBtn = $('recordBtn');
+const pauseBtn = $('pauseBtn');
+const pauseBtns = document.querySelectorAll('.pause-toggle'); // one in the toolbar, one by the timer
+const stopBtn = $('stopBtn');
 const settingsBtn = $('settingsBtn');
 const retakeBtn = $('retakeBtn');
 const downloadBtn = $('downloadBtn');
@@ -56,7 +59,9 @@ ticker.onmessage = drawFrame;
 let state = 'setup'; // setup → countdown → recording → review
 let recorder = null;
 let chunks = [];
-let startedAt = 0;
+let startedAt = 0; // moved forward on resume, so now − startedAt is the time recorded
+let paused = false;
+let pausedAt = 0;
 let duration = 0;
 let timerId = 0;
 let countdownId = 0;
@@ -337,22 +342,42 @@ function startRecording() {
   recorder.start(1000);
   ticker.postMessage(1000 / FPS);
   startedAt = performance.now();
+  paused = false;
   tick();
   timerId = setInterval(tick, 250);
   setState('recording');
 }
 
 function tick() {
-  const time = formatTime((performance.now() - startedAt) / 1000);
+  const time = formatTime(elapsed());
   timerEl.textContent = time;
-  document.title = `● ${time} · ${TITLE}`;
+  document.title = `${paused ? 'Paused' : '●'} ${time} · ${TITLE}`;
+}
+
+const elapsed = () => ((paused ? pausedAt : performance.now()) - startedAt) / 1000;
+
+function togglePause() {
+  if (state !== 'recording') return;
+  if (paused) {
+    startedAt += performance.now() - pausedAt;
+    recorder.resume();
+    ticker.postMessage(1000 / FPS);
+  } else {
+    recorder.pause();
+    ticker.postMessage(0); // the recorder drops frames while paused, so don't draw them
+    pausedAt = performance.now();
+  }
+  paused = !paused;
+  tick();
+  render();
 }
 
 function stopRecording() {
   if (state !== 'recording') return;
   clearInterval(timerId);
   ticker.postMessage(0);
-  duration = (performance.now() - startedAt) / 1000;
+  duration = elapsed();
+  paused = false;
   document.title = TITLE;
   if (recorder.state !== 'inactive') recorder.stop(); // → finishRecording once the last chunk is flushed
   restore = { camera: !!media.camera, mic: !!media.mic };
@@ -402,8 +427,16 @@ function render() {
   setToggle(micBtn, 'mic', media.mic ? 'Turn off microphone' : 'Turn on microphone');
   setToggle(camBtn, 'camera', media.camera ? 'Turn off camera' : 'Turn on camera');
   setToggle(screenBtn, 'screen', media.screen ? 'Stop sharing screen' : 'Share screen');
-  screenBtn.hidden = !canShareScreen;
+  // While recording, pause takes the screen button's place (it can't change mid-recording anyway).
+  screenBtn.hidden = !canShareScreen || state === 'recording';
   if (state !== 'setup') screenBtn.disabled = true;
+  pauseBtn.hidden = state !== 'recording';
+  const pauseLabel = paused ? 'Resume recording' : 'Pause recording';
+  pauseBtns.forEach((btn) => {
+    btn.setAttribute('aria-label', pauseLabel);
+    btn.dataset.tip = pauseLabel;
+  });
+  app.classList.toggle('paused', paused);
 
   const action = { setup: 'Start recording', countdown: 'Cancel', recording: 'Stop recording' }[state] ?? '';
   recordBtn.setAttribute('aria-label', action);
@@ -549,6 +582,8 @@ recordBtn.addEventListener('click', () => {
   else if (state === 'countdown') cancelCountdown();
   else if (state === 'recording') stopRecording();
 });
+pauseBtns.forEach((btn) => btn.addEventListener('click', togglePause));
+stopBtn.addEventListener('click', stopRecording);
 $('enableBtn').addEventListener('click', () => startDevices({ camera: true, mic: true }));
 $('shareBtn').addEventListener('click', startScreen);
 $('shareBtn').hidden = !canShareScreen;
